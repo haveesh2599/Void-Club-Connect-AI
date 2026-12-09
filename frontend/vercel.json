@@ -1,5 +1,10 @@
+
 {
   "rewrites": [
+    {
+      "source": "/__/auth/:path*",
+      "destination": "https://void-club-connect-demo.firebaseapp.com/__/auth/:path*"
+    },
     {
       "source": "/(.*)",
       "destination": "/"

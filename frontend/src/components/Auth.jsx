@@ -1,12 +1,11 @@
 
 import React, { useState } from "react";
-
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile,
   GoogleAuthProvider,
-  signInWithPopup
+  signInWithRedirect
 } from "firebase/auth";
 
 import { auth, firebaseReady } from "../lib/firebase";
@@ -26,6 +25,10 @@ export default function Auth({ onClose }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Handle the result when Google redirects back to the website.
+  
+
+  // Email and password authentication
   async function submit(e) {
     e.preventDefault();
     setError("");
@@ -64,6 +67,7 @@ export default function Auth({ onClose }) {
     }
   }
 
+  // Google authentication using redirect
   async function googleSignIn() {
     setError("");
 
@@ -72,21 +76,20 @@ export default function Auth({ onClose }) {
       return;
     }
 
-    setBusy(true);
-
     try {
+      setBusy(true);
+
       const provider = new GoogleAuthProvider();
 
       provider.setCustomParameters({
         prompt: "select_account"
       });
 
-      await signInWithPopup(auth, provider);
+      await signInWithRedirect(auth, provider);
 
-      onClose();
     } catch (e) {
+      console.error("Google sign-in error:", e);
       setError(e.message.replace("Firebase: ", ""));
-    } finally {
       setBusy(false);
     }
   }

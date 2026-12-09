@@ -1,6 +1,6 @@
 import React from "react";
 import {useEffect,useMemo,useState} from "react";
-import {onAuthStateChanged,signOut} from "firebase/auth";
+import {onAuthStateChanged,signOut,getRedirectResult} from "firebase/auth";
 import {collection,doc,getDoc,onSnapshot,setDoc,addDoc,deleteDoc,serverTimestamp,query,where} from "firebase/firestore";
 import {ArrowRight,ArrowUpRight,Bookmark,CalendarDays,Check,ChevronDown,Compass,LayoutDashboard,LogOut,Menu,Megaphone,Plus,Pencil,Search,Trash2,Users,X,Sparkles} from "lucide-react";
 import {seedClubs} from "./data/clubs";
@@ -22,7 +22,57 @@ const [user,setUser]=useState(null),[role,setRole]=useState("student"),[authOpen
 const [clubs,setClubs]=useState(seedClubs),[events,setEvents]=useState([]),[announcements,setAnnouncements]=useState([]),[saved,setSaved]=useState([]),[applications,setApplications]=useState([]),[adminApplications,setAdminApplications]=useState([]);
 const [profile,setProfile]=useState({department:"Computer Science & Engineering (AI & ML)",year:"2nd Year",interests:[],skills:[],careerGoals:[],activities:[],availability:"4-6 hours"});
 const [recommendations,setRecommendations]=useState([]),[search,setSearch]=useState(""),[filter,setFilter]=useState("All"),[selected,setSelected]=useState(null),[assistantOpen,setAssistantOpen]=useState(false),[profileOpen,setProfileOpen]=useState(false),[editor,setEditor]=useState(null),[notice,setNotice]=useState("");
-useEffect(()=>{if(!auth)return;return onAuthStateChanged(auth,async u=>{setUser(u);if(u&&db){try{const s=await getDoc(doc(db,"users",u.uid));if(s.exists()){setRole(s.data().role||"student");setProfile(p=>({...p,...s.data().profile}))}else await setDoc(doc(db,"users",u.uid),{email:u.email,name:u.displayName||"",role:"student",profile,createdAt:serverTimestamp()})}catch(e){console.warn(e)}}else setRole("student")})},[]);
+useEffect(() => {
+  if (!auth) return;
+
+  let active = true;
+
+  const unsubscribe = onAuthStateChanged(auth, async (u) => {
+    if (!active) return;
+
+    setUser(u);
+
+    if (u && db) {
+      try {
+        const userRef = doc(db, "users", u.uid);
+        const snapshot = await getDoc(userRef);
+
+        if (!active) return;
+
+        if (snapshot.exists()) {
+          const userData = snapshot.data();
+          setRole(userData.role || "student");
+          setProfile((current) => ({
+            ...current,
+            ...(userData.profile || {})
+          }));
+        } else {
+          await setDoc(userRef, {
+            email: u.email,
+            name: u.displayName || "",
+            role: "student",
+            profile,
+            createdAt: serverTimestamp()
+          });
+        }
+      } catch (error) {
+        console.error("User profile loading error:", error);
+      }
+    } else {
+      setRole("student");
+    }
+  });
+
+  getRedirectResult(auth).catch((error) => {
+    console.error("Google redirect result error:", error);
+    setNotice(error.message || "Google sign-in could not be completed.");
+  });
+
+  return () => {
+    active = false;
+    unsubscribe();
+  };
+}, []);
 useEffect(()=>{if(!db)return;const unsubs=[];for(const name of ["clubs","events","announcements"])unsubs.push(onSnapshot(collection(db,name),s=>{const rows=s.docs.map(d=>({id:d.id,...d.data()}));if(name==="clubs"){
   const mergedClubs = new Map(seedClubs.map(club => [club.id, club]));
 
