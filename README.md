@@ -6,10 +6,10 @@
 <img src="https://img.shields.io/badge/React-Vite-20232A?style=for-the-badge&logo=react" />
 <img src="https://img.shields.io/badge/Python-Flask-222222?style=for-the-badge&logo=flask" />
 <img src="https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore-FFCA28?style=for-the-badge&logo=firebase" />
-<img src="https://img.shields.io/badge/Google-Gemini%20API-4285F4?style=for-the-badge&logo=google" />
+<img src="https://img.shields.io/badge/AI-Sarvam%20AI-FF671F?style=for-the-badge" />
 </p>
 
-A responsive student-club discovery and recommendation prototype for REVA University. Students can explore nine communities, create an interest profile, receive explainable recommendations, save clubs, submit sample applications and ask a Gemini-powered campus assistant. Admins can manage clubs, events and announcements through CRUD screens.
+A responsive student-club discovery and recommendation prototype for REVA University. Students can explore nine communities, create an interest profile, receive explainable recommendations, save clubs, submit sample applications and ask a Sarvam-powered campus assistant. Admins can manage clubs, events and announcements through CRUD screens.
 
 > **Prototype notice:** This is a student project demonstration, not an official REVA University service. Some descriptions, team details and non-technical team structures are proposed examples, not verified official information. Sample applications and events are not real recruitment records.
 
@@ -20,7 +20,7 @@ A responsive student-club discovery and recommendation prototype for REVA Univer
 - Club directory with search, category filters and detail views.
 - Interest profile with icon-led choices for interests, skills, goals and activities.
 - Explainable club recommendations using a deterministic weighted Python scoring engine.
-- Gemini assistant grounded in the club catalogue; API key stays on Flask.
+- Sarvam assistant grounded in the club catalogue; API key stays on Flask.
 - Save clubs and submit/view sample membership applications.
 - Admin CRUD for clubs, events and announcements.
 - Firestore persistence with security rules.
@@ -33,7 +33,7 @@ A responsive student-club discovery and recommendation prototype for REVA Univer
 | Frontend | React, Vite, CSS, Lucide React |
 | Backend | Python, Flask |
 | Authentication / database | Firebase Authentication, Cloud Firestore |
-| AI assistant | Google Gemini API |
+| AI assistant | Sarvam AI SDK |
 | Deployment | Vercel + Render |
 
 ## Architecture
@@ -44,7 +44,7 @@ flowchart LR
   A --> C[(Cloud Firestore)]
   A --> D[Flask API]
   D --> E[Python Recommendation Engine]
-  D --> F[Gemini API]
+  D --> F[Sarvam API]
 ```
 
 ## Project structure
@@ -80,7 +80,7 @@ void-club-connect-ai/
 - Node.js 18+
 - Python 3.10+
 - Firebase project (for login and cloud data)
-- Gemini API key (for AI assistant)
+- Sarvam API key (for AI assistant)
 
 ### 1. Backend
 
@@ -92,7 +92,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Copy `.env.example` to `.env`, add your Gemini key, then run:
+Copy `.env.example` to `.env`, add your Sarvam key, then run:
 
 ```bash
 python app.py
@@ -123,8 +123,8 @@ Vite normally runs at `http://localhost:5173`.
 
 | Variable | Purpose |
 |---|---|
-| `GEMINI_API_KEY` | Private Gemini API key |
-| `GEMINI_MODEL` | Defaults to `gemini-2.5-flash` |
+| `SARVAM_API_KEY` | Private Sarvam API key |
+| `SARVAM_MODEL` | Defaults to `sarvam-105b-conversations` |
 | `FRONTEND_ORIGIN` | Allowed frontend origin |
 | `PORT` | Defaults to `5000` |
 
@@ -140,12 +140,12 @@ Vite normally runs at `http://localhost:5173`.
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Firebase sender ID |
 | `VITE_FIREBASE_APP_ID` | Firebase app ID |
 
-Never put Gemini keys or Firebase Admin service-account credentials in frontend variables or GitHub.
+Never put Sarvam keys or Firebase Admin service-account credentials in frontend variables or GitHub.
 
 ## Firebase setup
 
 1. Create a Firebase project and register a Web App.
-2. Enable **Authentication → Email/Password**.
+2. Enable **Authentication → Email/Password and Google**.
 3. Create a **Cloud Firestore** database.
 4. Publish the root `firestore.rules`.
 5. Copy Firebase web configuration into `frontend/.env`.
@@ -171,7 +171,7 @@ Base: `http://localhost:5000/api`
 | GET | `/health` | API health check |
 | GET | `/clubs` | Seed club catalogue |
 | POST | `/recommend` | Weighted club recommendations |
-| POST | `/assistant` | Gemini assistant |
+| POST | `/assistant` | Sarvam assistant |
 
 Example:
 
@@ -197,7 +197,7 @@ Example:
 | Preferred activities | 10% |
 | Availability | 5% |
 
-The score is a compatibility indicator, not a probability of acceptance or a trained ML prediction. Reasons are returned alongside each score. The recommendation engine works even if Gemini is unavailable.
+The score is a compatibility indicator, not a probability of acceptance or a trained ML prediction. Reasons are returned alongside each score. The recommendation engine works even if Sarvam is unavailable.
 
 ## Deployment
 
@@ -206,7 +206,9 @@ The score is a compatibility indicator, not a probability of acceptance or a tra
 - Root directory: `backend`
 - Build: `pip install -r requirements.txt`
 - Start: `gunicorn app:app`
-- Add `GEMINI_API_KEY`, `GEMINI_MODEL`, `FRONTEND_ORIGIN`.
+- Add `SARVAM_API_KEY`, `SARVAM_MODEL`, and `FRONTEND_ORIGIN`.
+- Set `SARVAM_MODEL` to `sarvam-105b-conversations`.
+- Set `FRONTEND_ORIGIN` to the deployed Vercel website URL.
 
 ### Vercel frontend
 - Import the repository.
@@ -217,11 +219,11 @@ The score is a compatibility indicator, not a probability of acceptance or a tra
 
 ## Security and limitations
 
-- Gemini key is only read by Flask.
+- Sarvam key is only read by Flask.
 - Never commit `.env` files, private keys or service-account JSON.
 - Review Firestore rules before any public use.
 - This prototype does not verify student status, real club vacancies, official recruitment rules or actual event schedules.
-- Gemini can make mistakes; confirm official details with club coordinators.
+- Sarvam can make mistakes; confirm official details with club coordinators.
 - Club descriptions, team structures and tags not supplied as confirmed facts are illustrative.
 
 ## Team

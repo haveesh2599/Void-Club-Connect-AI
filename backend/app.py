@@ -2,7 +2,7 @@ import os, json
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from dotenv import load_dotenv
-import requests
+from sarvamai import SarvamAI
 from recommender import recommend_clubs
 
 load_dotenv()
@@ -47,27 +47,35 @@ def recommend():
 
 @app.post("/api/assistant")
 def assistant():
-    data=request.get_json(silent=True) or {}
-    question=str(data.get("message","")).strip()
-    if not question: return jsonify({"error":"Please enter a question."}),400
-    key=os.getenv("GEMINI_API_KEY")
-    if not key: return jsonify({"answer":"Gemini is not configured yet. Add GEMINI_API_KEY to backend/.env. You can still explore clubs and use recommendations."})
-    model=os.getenv("GEMINI_MODEL","gemini-2.5-flash")
-    prompt=("You are the Void Club Connect AI campus club guide. Answer briefly using ONLY the catalogue context. "
-            "Do not invent official vacancies, people, dates, fees or eligibility. Some descriptions and team structures are proposed examples, not verified. "
-            "If details are absent, say so and recommend checking with the club.\nCATALOGUE: "+json.dumps(CLUBS,ensure_ascii=False)+"\nQUESTION: "+question)
+    data = request.get_json(silent=True) or {}
+    question = str(data.get("message", "")).strip()
+    if not question:
+        return jsonify({"error": "Please enter a question."}), 400
+    key = os.getenv("SARVAM_API_KEY")
+    if not key:
+        return jsonify({"error": "Sarvam AI is not configured."}), 503
+    model = os.getenv("SARVAM_MODEL", "sarvam-105b-conversations")
+    prompt = (
+        "You are the Void Club Connect AI campus club guide. Answer briefly using ONLY the catalogue context. "
+        "Do not invent official vacancies, people, dates, fees or eligibility. "
+        "Some descriptions and team structures are proposed examples, not verified. "
+        "If details are absent, say so and recommend checking with the club.\nCATALOGUE: "
+        + json.dumps(CLUBS, ensure_ascii=False)
+    )
     try:
-        r=requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-          params={"key":key},json={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"temperature":0.35,"maxOutputTokens":500}},timeout=25)
-        r.raise_for_status()
-        answer=r.json()["candidates"][0]["content"]["parts"][0]["text"]
-        return jsonify({"answer":answer})
-    except requests.Timeout: return jsonify({"error":"Gemini timed out. Please try again."}),504
+        client = SarvamAI(api_subscription_key=key)
+        response = client.chat.completions(
+            model=model,
+            messages=[
+                {"role": "system", "content": prompt},
+                {"role": "user", "content": question}
+            ]
+        )
+        answer = response.choices[0].message.content
+        return jsonify({"answer": answer})
     except Exception as e:
-     print("GEMINI ERROR:", repr(e))
-     return jsonify({
-        "error": "Gemini is temporarily unavailable. Please try again."
-    }), 502
+        app.logger.error("Sarvam request failed: %s", type(e).__name__)
+        return jsonify({"error": "Sarvam AI is temporarily unavailable. Please try again."}), 502
 
 if __name__=="__main__":
     app.run(host="0.0.0.0",port=int(os.getenv("PORT","5000")),debug=False)
